@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -28,11 +29,13 @@ public class NoleggioService {
     @Autowired
     private PrezzoService prezzoService;
 
-    // Registrazione del ritiro in negozio: documento, ora di ritiro, pagamento e stato IN_CORSO
+    // Registrazione del ritiro in negozio: documento, ora di ritiro, pagamento e stato IN_CORSO.
+    // Niente pagamenti da zero (CHECK importo > 0 nel DB): se il totale è 0 il pagamento non si registra
+    // e il metodo restituisce un Optional vuoto (il controller risponde con la prenotazione)
     // Niente lock pessimistico: i mezzi sono già riservati alla creazione della prenotazione
     // --> resta il @Version per due gestori che registrano lo stesso ritiro
     @Transactional(rollbackFor = Exception.class)
-    public Pagamento registraRitiro(Gestore gestore, Long prenotazioneId, RichiestaRitiro richiesta)
+    public Optional<Pagamento> registraRitiro(Gestore gestore, Long prenotazioneId, RichiestaRitiro richiesta)
             throws PrenotazioneNonTrovataException, AccessoNegozioNegatoException, StatoPrenotazioneNonValidoException {
         Prenotazione prenotazione = prenotazioneDelGestore(gestore, prenotazioneId);
         if (prenotazione.getStato() != StatoPrenotazione.PRENOTATA)
@@ -59,14 +62,17 @@ public class NoleggioService {
         documento.setPrenotazione(prenotazione);
         documentoRepository.save(documento);
 
+        BigDecimal importo = prezzoService.totaleNoleggio(prenotazione);
+        if (importo.signum() <= 0) return Optional.empty();
+
         Pagamento pagamento = new Pagamento();
         pagamento.setPrenotazione(prenotazione);
         pagamento.setGestore(gestore);
         pagamento.setCausale(CausalePagamento.RITIRO);
         pagamento.setMetodo(richiesta.metodo());
-        pagamento.setImporto(prezzoService.totaleNoleggio(prenotazione));
+        pagamento.setImporto(importo);
         pagamento.setData(adesso);
-        return pagamentoRepository.save(pagamento);   // la POST restituisce l'oggetto inserito
+        return Optional.of(pagamentoRepository.save(pagamento));   // la POST restituisce l'oggetto inserito
     }
 
     // Registrazione della riconsegna: ora di riconsegna e stato CONCLUSA

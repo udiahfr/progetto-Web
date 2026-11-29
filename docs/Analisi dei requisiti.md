@@ -3,7 +3,7 @@
 ## 1. Idea in breve
 
 Una catena di negozi noleggia biciclette (muscolari ed elettriche) e monopattini.
-- Il **cliente** cerca dalla mappa i negozi vicini che hanno i mezzi che gli servono nell'orario scelto, prenota **senza pagare** e paga al ritiro in negozio.
+- Il **cliente** cerca dalla mappa i negozi che hanno i mezzi che gli servono nell'orario scelto, prenota **senza pagare** e paga al ritiro in negozio.
 - Il **gestore** del negozio trova la prenotazione, registra il documento del cliente, incassa, consegna i mezzi e ne registra la riconsegna.
 
 ### Requisito: due parti transazionali e due parti concorrenti
@@ -68,9 +68,9 @@ Il cliente si **registra** al primo accesso (nome, cognome, email, telefono) e p
 All'apertura il sito mostra una **mappa** centrata sulla posizione dell'utente (geolocalizzazione del browser). Se l'utente nega il permesso, inserisce un indirizzo o una città.
 
 > [!NOTE] Frontend AI
-> Mappa: Leaflet + OpenStreetMap, gratuiti e senza chiave API. La posizione la chiede il **browser** (frontend), poi latitudine e longitudine arrivano al backend come parametri della richiesta (`@RequestParam`: la ricerca è una GET, e una GET non ha body). Il backend non sa "dove sei" da solo.
+> Mappa: Leaflet + OpenStreetMap, gratuiti e senza chiave API. La posizione la chiede il **browser** (frontend) e serve solo a centrare la mappa: non arriva al backend, che non calcola distanze. I parametri della ricerca (intervallo e mezzi) arrivano come `@RequestParam`: la ricerca è una GET, e una GET non ha body.
 >
-> **Per noi la mappa è solo un endpoint** che riceve latitudine, longitudine e raggio e restituisce i negozi. Si prova tutto con Postman passando `lat`/`lon` a mano. La parte d'esame è il backend REST.
+> **Per noi la mappa è solo un endpoint** che riceve intervallo e mezzi richiesti e restituisce la **lista** dei negozi che vanno bene, con le loro coordinate. Il frontend decide come mostrarli (ad esempio togliendo dalla mappa gli altri). Si prova tutto con Postman. La parte d'esame è il backend REST.
 >
 > Il frontend si fa **dopo** il backend, il più semplice possibile (il professore ha consigliato Thymeleaf).
 
@@ -85,17 +85,16 @@ Ritiro e riconsegna possono essere effettuati **solo** durante gli orari di aper
 
 Gli orari di ritiro e riconsegna sono **liberi, a step di 30 minuti** (9:00, 9:30, 10:00…): il noleggio non è a ore o a giornate fisse. Sono gli stessi step usati per le proposte alternative ([[#4.4 Nessuna disponibilità: proposte alternative|4.4]]). Fa eccezione la proroga gratuita a chi aspetta un ritardo, che dura esattamente quanto il ritardo ([[#5.9 Ritardo che coinvolge il cliente successivo|5.9]]).
 ### 4.3 Filtro dei negozi sulla mappa
-Il backend restituisce, **ordinati per distanza**, solo i negozi che:
-1. sono entro il **raggio** scelto;
-2. sono **aperti** sia all'ora di ritiro sia a quella di riconsegna;
-3. hanno **abbastanza mezzi liberi di ogni tipo richiesto** per **tutto** l'intervallo.
+Il backend restituisce, in una **lista**, solo i negozi che:
+1. sono **aperti** sia all'ora di ritiro sia a quella di riconsegna;
+2. hanno **abbastanza mezzi liberi di ogni tipo richiesto** per **tutto** l'intervallo.
 
-Gli altri spariscono dalla mappa.
+Il backend **non** filtra per distanza e non ordina per distanza (scelta di semplicità: i negozi della catena sono pochi). È il frontend a togliere dalla mappa i negozi che non sono nella lista.
 
 ### 4.4 Nessuna disponibilità: proposte alternative
 Se nessun negozio va bene, il sito propone:
 - **spostare l'orario**: il primo orario utile nello stesso negozio, provando ad esempio ogni 30 minuti nella stessa giornata, entro l'orario di apertura;
-- **il negozio dove si libera prima**: per ogni negozio vicino, il primo orario in cui la richiesta diventa soddisfacibile.
+- **il negozio dove si libera prima**: per ogni negozio, il primo orario in cui la richiesta diventa soddisfacibile.
 
 La ricerca
 - è **limitata** (stessa giornata);
@@ -115,6 +114,8 @@ Gli **accessori a pagamento** (caschi, seggiolini, lucchetti, cestini, porta-tel
 
 > [!warning] 
 > Prenotare è **gratis**, quindi un cliente potrebbe bloccare tutti i mezzi di un negozio. Servono dei **limiti**: massimo **2 prenotazioni attive** per cliente e massimo **10 mezzi** per prenotazione. Se si superano → eccezione dedicata.
+>
+> Il limite di prenotazioni attive si conta **dopo il lock sul negozio**, quindi tiene per le prenotazioni nello **stesso** negozio. Due richieste contemporanee dello stesso cliente in **negozi diversi** prendono lock diversi e potrebbero passare entrambe: il caso è raro e il danno piccolo, quindi lo **accettiamo** (da scrivere nella relazione). Bloccare anche la riga del cliente lo chiuderebbe, al prezzo di un secondo lock da prendere sempre nello stesso ordine.
 
 ### 4.6 Listini prezzi
 Ogni **tipo di mezzo** ha il suo listino; anche gli accessori hanno un prezzo.
@@ -312,7 +313,7 @@ Se un cliente non riconsegna entro la tolleranza di 10 minuti, i suoi mezzi poss
    - **aspettare**, con un compenso:
      - se nel negozio è disponibile, riceve **gratis il porta-telefono con powerbank**;
      - se non è disponibile, la sua prenotazione viene **prolungata gratis** di un tempo pari al ritardo (es. aspetta 25 minuti → riconsegna spostata di 25 minuti senza costi). È una proroga gratuita ([[#5.8 Proroga del noleggio|5.8]]): serve che i mezzi siano liberi nel tempo aggiunto;
-   - **andare all'altro negozio più vicino** che ha disponibilità per la sua richiesta: il **gestore** fa per lui la prenotazione in quel negozio e annulla quella originale (motivo "trasferimento").
+   - **andare in un altro negozio** che ha disponibilità per la sua richiesta: il **gestore** fa per lui la prenotazione in quel negozio e annulla quella originale (motivo "trasferimento").
 4. Il cliente può comunque **annullare** senza costi, anche oltre il limite normale ([[#4.8 Annullamento e mancato ritiro|4.8]]).
 5. Il cliente in ritardo paga la penale di ritardo alla riconsegna ([[#5.3 Riconsegna e penali|5.3]]).
 
@@ -428,8 +429,8 @@ Il negozio **non viene modificato**: fa solo da "semaforo" per serializzare le o
 > [!NOTE] Lock non ottenuto in tempo
 >  Se il lock non arriva in tempo (o c'è un deadlock), JPA lancia `LockTimeoutException`. Passando da un repository Spring, però, l'eccezione arriva **tradotta** in `PessimisticLockingFailureException` (package `org.springframework.dao`): un `catch (LockTimeoutException …)` non scatterebbe.
 > - È unchecked: uscendo dal metodo `@Transactional`, Spring fa comunque rollback.
-> - Nel controller: `catch (PessimisticLockingFailureException e)` → "riprova".
-> - Con `@Transactional(timeout = …)` di pochi secondi una richiesta non resta appesa 50 secondi.
+> - Con `@Transactional(timeout = 10)` una richiesta non resta appesa 50 secondi (il timeout di default di MySQL). Quando scade il timeout della transazione, però, l'errore può arrivare anche come `QueryTimeoutException` (la query `SELECT … FOR UPDATE` viene interrotta) o `TransactionTimedOutException`, non solo come `PessimisticLockingFailureException`.
+> - Nel controller: `catch (PessimisticLockingFailureException | QueryTimeoutException | TransactionTimedOutException e)` → 503 "riprova".
 
 ### 7.2 Punto critico 2: modifiche concorrenti alla stessa prenotazione
 **Problema.** Due gestori dello stesso negozio registrano **nello stesso istante** il ritiro (o la riconsegna) della stessa prenotazione: un doppio clic, o due dipendenti che servono lo stesso cliente. Senza controllo verrebbero registrati due documenti e due pagamenti.
@@ -465,7 +466,7 @@ Lo stesso cliente potrebbe usare lo stesso codice in due prenotazioni contempora
 - Il codice viene segnato come usato **nella stessa transazione** della prenotazione: se la prenotazione fallisce, il rollback lo rende di nuovo valido (con `rollbackFor`, vedi sopra).
 Per risolvere questo problema si effettua un **aggiornamento condizionale**, cioè una `@Query` di update "segna usato **solo se** non è già usato" che restituisce quante righe ha cambiato. Se ha cambiato 0 righe → `CodiceScontoGiaUsatoException`.
 
-**Stesso problema per la registrazione**: due richieste con la stessa email passano entrambe il controllo "email già usata?". Si risolve con un **vincolo di unicità** sull'email nel DB. Nel controller `catch (DataIntegrityViolationException e)` → `UtenteGiaRegistratoException`.
+**Stesso problema per la registrazione**: due richieste con la stessa email passano entrambe il controllo "email già usata?". Si risolve con un **vincolo di unicità** sull'email nel DB. Nel service (`registra`) si fa `saveAndFlush` dentro un `try`: `catch (DataIntegrityViolationException e)` → `UtenteGiaRegistratoException`, quindi al controller arriva l'eccezione nostra (409).
 
 ### 7.4 Operazioni di sola lettura
 Ricerca negozi, calcolo della disponibilità per la mappa, proposte alternative, elenco prenotazioni e calendario usano `@Transactional(readOnly = true)`.
@@ -513,29 +514,32 @@ Convenzioni già decise:
 | `QuantitaMezziNonValidaException` | quantità negativa, o sotto il numero di mezzi fuori adesso ([[#5.6 Gestione dei mezzi\|5.6]]) | 409 |
 | `AccessoNegozioNegatoException` | gestore che tocca un negozio non suo | 403 |
 | `UtenteGiaRegistratoException` | email già usata | 409 |
+| `UtenteNonTrovatoException` | nessun cliente o gestore con l'email del token | 404 |
+| `TipoMezzoNonTrovatoException` | id di tipo di mezzo inesistente nella richiesta | 404 |
+| `ParametriRicercaNonValidiException` | `pageNumber` < 0, `pageSize` < 1, `sortBy` non tra i campi ammessi | 400 |
 
 **Di Spring (unchecked): vanno catturate a mano nei controller interessati**
 
 | Eccezione | Quando | HTTP |
 |---|---|---|
 | `OptimisticLockingFailureException` | conflitto su `@Version` ([[#7.2 Punto critico 2: modifiche concorrenti alla stessa prenotazione\|7.2]]) | 409 |
-| `PessimisticLockingFailureException` | lock non ottenuto in tempo o deadlock ([[#7.1 Punto critico 1: creare una prenotazione (online o al banco)\|7.1]]) | 503 |
-| `DataIntegrityViolationException` | violato un vincolo di unicità (es. email) | 409 |
+| `PessimisticLockingFailureException`, `QueryTimeoutException`, `TransactionTimedOutException` | lock non ottenuto in tempo, deadlock o timeout della transazione ([[#7.1 Punto critico 1: creare una prenotazione (online o al banco)\|7.1]]) | 503 |
+| `DataIntegrityViolationException` | violato un vincolo del DB non già gestito nel service (l'email è già tradotta in `UtenteGiaRegistratoException`) | 409 |
 
 ### 8.2 Endpoint per parte
 
 | Parte | Endpoint | Service | Transazione e lock |
 |---|---|---|---|
 | Registrazione | `POST /api/clienti` | `registra` | `rollbackFor`, vincolo unico sull'email |
-| Ricerca negozi sulla mappa | `GET /api/negozi/disponibili?lat=&lon=&raggioKm=&inizio=&fine=&richiesta=` | `cercaNegoziDisponibili` | `readOnly = true` |
-| Proposte alternative | `GET /api/negozi/alternative?…` (stessi parametri) | `cercaAlternative` | `readOnly = true` |
+| Ricerca negozi sulla mappa | `GET /api/negozi/disponibili?inizio=&fine=&richiesta=` | `cercaNegoziDisponibili` | `readOnly = true`, lista non paginata |
+| Proposte alternative | `GET /api/negozi/{id}/primo-orario?inizio=&fine=&richiesta=` (primo orario utile nello stesso negozio); "negozio dove si libera prima" ancora da fare | `primoOrarioUtile` | `readOnly = true` |
 | Dettaglio negozio, listini, accessori | `GET /api/negozi/{id}`, `GET /api/tipi-mezzo`, `GET /api/accessori` | letture | `readOnly = true` |
-| Prenotazione online | `POST /api/prenotazioni` | `creaPrenotazione(cliente, richiesta)` | `READ_COMMITTED`, `rollbackFor` + **`PESSIMISTIC_WRITE` sul negozio** come prima query |
-| Le mie prenotazioni | `GET /api/prenotazioni/mie?pageNumber=&pageSize=` | `prenotazioniCliente` | `readOnly = true`, paginata |
+| Prenotazione online | `POST /api/prenotazioni` | `creaPrenotazione(cliente, negozioId, richiesta)` | `READ_COMMITTED`, `rollbackFor` + **`PESSIMISTIC_WRITE` sul negozio** come prima query |
+| Le mie prenotazioni | `GET /api/prenotazioni/mie?pageNumber=&pageSize=&sortBy=` | `prenotazioniCliente` | `readOnly = true`, paginata; `sortBy` tra `id`, `inizio`, `fine`, `stato` |
 | Annullamento (cliente) | `POST /api/prenotazioni/{id}/annulla` | `annulla` | `rollbackFor`, **`@Version`** + controllo stato e scadenza |
-| Elenco prenotazioni negozio | `GET /api/gestore/prenotazioni?data=&stato=&cerca=&pageNumber=&pageSize=` | `prenotazioniNegozio` | `readOnly = true`, solo il negozio del gestore |
-| Prenotazione al banco | `POST /api/gestore/prenotazioni` | **stesso** `creaPrenotazione(cliente, richiesta)` | come la prenotazione online |
-| Ritiro e pagamento | `POST /api/gestore/prenotazioni/{id}/ritiro` | `registraRitiro` | `rollbackFor`, **`@Version`**. Niente lock pessimistico: commento nel codice che spiega perché ([[#5.2 Ritiro e pagamento\|5.2]]) |
+| Elenco prenotazioni negozio | `GET /api/gestore/prenotazioni?data=&stato=&cerca=&pageNumber=&pageSize=` | `prenotazioniNegozio` | `readOnly = true`, solo il negozio del gestore; filtro sullo stato con la scadenza calcolata ([[#4.8 Annullamento e mancato ritiro\|4.8]]) |
+| Prenotazione al banco | `POST /api/gestore/prenotazioni` | **stesso** `creaPrenotazione(cliente, negozioId, richiesta)`, con il negozio del gestore (il `negozioId` del body deve coincidere, altrimenti 403) | come la prenotazione online |
+| Ritiro e pagamento | `POST /api/gestore/prenotazioni/{id}/ritiro` | `registraRitiro` | `rollbackFor`, **`@Version`**. Niente lock pessimistico: commento nel codice che spiega perché ([[#5.2 Ritiro e pagamento\|5.2]]). Restituisce il pagamento; se il totale è 0 il pagamento non si registra (niente pagamenti da zero) |
 | Proroga | `POST /api/prenotazioni/{id}/proroga` (cliente) e `POST /api/gestore/prenotazioni/{id}/proroga` (gestore), body: nuovo orario di riconsegna | **stesso** `prorogaPrenotazione` | `READ_COMMITTED`, `rollbackFor` + **`PESSIMISTIC_WRITE` sul negozio** + **`@Version`** |
 | Accessori aggiunti in negozio | `POST /api/gestore/prenotazioni/{id}/accessori` | `aggiungiAccessori` | `READ_COMMITTED`, `rollbackFor` + **`PESSIMISTIC_WRITE` sul negozio** + `@Version` |
 | Trasferimento a un altro negozio | `POST /api/gestore/prenotazioni/{id}/trasferimento` (body: negozio di destinazione) | `trasferisciPrenotazione` | **una sola transazione**: `PESSIMISTIC_WRITE` sul negozio di destinazione + `@Version` sulla prenotazione originale ([[#5.9 Ritardo che coinvolge il cliente successivo\|5.9]]) |
@@ -554,9 +558,9 @@ Convenzioni già decise:
 Gli URL del gestore non contengono l'id del negozio: il negozio si ricava dal gestore autenticato, così non si può nemmeno provare a chiedere quello di un altro.
 
 >[!IMPORTANT] Note di implementazione
->- **Distanza.** Formula di Haversine con latitudine e longitudine del negozio. Si effettua con una `@Query(nativeQuery = true)` nel repository che calcola la distanza e ordina.Prima si filtra per distanza, poi si calcola la disponibilità solo sui negozi rimasti.
+>- **Niente distanza.** Il backend non calcola distanze: controlla apertura e disponibilità su tutti i negozi e restituisce la lista di quelli che vanno bene ([[#4.3 Filtro dei negozi sulla mappa|4.3]]).
 >- **Conteggio dei mezzi occupati.** Una `@Query` JPQL che somma le quantità delle prenotazioni del negozio che occupano mezzi (`PRENOTATA` non scaduta, `IN_CORSO` con la regola dei ritardi del [[#7. Database dinamico, concorrenza e transazioni|7]]), con intervallo sovrapposto, raggruppata per tipo di mezzo. **È la stessa query** per la mappa (senza lock) e per la prenotazione (dopo il lock).
->- **Parametro `richiesta`** nella GET (mezzi misti): ad esempio `richiesta=ELETTRICA:2,MUSCOLARE:1`. Se diventa scomodo si passa a una `POST /api/ricerche` con body JSON.
+>- **Parametro `richiesta`** nella GET (mezzi misti): id del tipo di mezzo e quantità, ad esempio `richiesta=2:2,1:1` (2 bici elettriche e 1 bici muscolare con i dati iniziali). Se diventa scomodo si passa a una `POST /api/ricerche` con body JSON.
 >- **Paginazione.** Parametri `pageNumber` e `pageSize` con default. L'ordinamento si sceglie tra pochi campi ammessi, non con un `sortBy` libero.
 >- **Validazione** dei body con `@Valid` (email, telefono, quantità > 0).
 >- **Dati personali nelle risposte.** Il documento d'identità e i dati del cliente non devono finire nelle risposte sbagliate ([[#5.2 Ritiro e pagamento|5.2]]), escludendo i campi dalla serializzazione.
@@ -566,9 +570,9 @@ Gli URL del gestore non contengono l'id del negozio: il negozio si ricava dal ge
 
 **Ricerca negozi**
 ```
-GET http://localhost:8080/api/negozi/disponibili?lat=38.11&lon=13.36&raggioKm=10&inizio=2026-12-01T09:00&fine=2026-12-01T13:00&richiesta=ELETTRICA:2,MUSCOLARE:1
+GET http://localhost:8080/api/negozi/disponibili?inizio=2026-12-01T09:00&fine=2026-12-01T13:00&richiesta=2:2,1:1
 Authorization: Bearer <token cliente>
-→ 200 con la lista dei negozi (id, nome, distanza, lat/lon)
+→ 200 con la lista dei negozi (id, nome, indirizzo, lat/lon) | 400 se l'intervallo non è valido | 404 se un tipo di mezzo non esiste
 ```
 
 **Prenotazione**
@@ -581,12 +585,11 @@ Content-Type: application/json
   "negozioId": 3,
   "inizio": "2026-12-01T09:00",
   "fine": "2026-12-01T13:00",
-  "mezzi": [ { "tipo": "ELETTRICA", "quantita": 2 }, { "tipo": "MUSCOLARE", "quantita": 1 } ],
-  "codiceSconto": "SCONTO-AB12"
+  "mezzi": { "2": 2, "1": 1 }
 }
-→ 201 con la prenotazione | 409 se non c'è disponibilità | 400 se il codice non è valido
+→ 201 con la prenotazione | 409 se non c'è disponibilità o se si superano i limiti | 400 se l'intervallo non è valido o il negozio è chiuso
 ```
-Il cliente **non** è nel body: viene dal token. Non ci sono nemmeno gli accessori: li aggiunge il gestore al ritiro.
+Il cliente **non** è nel body: viene dal token. Non ci sono nemmeno gli accessori: li aggiunge il gestore al ritiro. Il `negozioId` è nel body (`RichiestaPrenotazione`) anche al banco: lì il controller controlla che sia il negozio del gestore (altrimenti 403, `AccessoNegozioNegatoException`) e passa al service il negozio del gestore.
 
 **Ritiro e pagamento (gestore)**
 ```
@@ -595,10 +598,12 @@ Authorization: Bearer <token gestore>
 Content-Type: application/json
 
 {
-  "documento": { "numero": "CA00000AA", "nome": "Mario", "cognome": "Rossi" },
-  "metodoPagamento": "CARTA"
+  "codiceDocumento": "CA00000AA",
+  "nome": "Mario",
+  "cognome": "Rossi",
+  "metodo": "CARTA"
 }
-→ 200 | 403 se la prenotazione non è del negozio del gestore | 409 se lo stato non va bene, se è scaduta o se è stata modificata nel frattempo
+→ 201 con il pagamento (200 con la prenotazione se il totale è 0) | 403 se la prenotazione non è del negozio del gestore | 409 se lo stato non va bene, se è scaduta o se è stata modificata nel frattempo
 ```
 
 **Provare la concorrenza**
@@ -630,7 +635,7 @@ La costruzione del progetto avviene secondo il seguente schema di priorità:
 **Nucleo**: contiene tutte e quattro le parti richieste (T1, T2, C1, C2, [[#1. Idea in breve|1]])
 - registrazione/login con i due ruoli;
 - negozi, tipi di mezzo con le quantità per negozio, listini (dati iniziali);
-- ricerca negozi con distanza e disponibilità;
+- ricerca dei negozi aperti e con disponibilità (senza distanza);
 - creazione prenotazione con lock pessimistico (online e al banco), annullamento, scadenza calcolata;
 - elenco prenotazioni del gestore con ricerca e paginazione;
 - ritiro + pagamento simulato, riconsegna con penali;

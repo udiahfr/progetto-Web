@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -21,6 +22,8 @@ public class DisponibilitaService {
     @Value("${noleggio.tolleranza-ritiro-minuti}")
     private long tolleranzaRitiroMinuti;
 
+    @Autowired
+    private TipoMezzoRepository tipoMezzoRepository;
     @Autowired
     private MezziInNegozioRepository mezziInNegozioRepository;
     @Autowired
@@ -70,6 +73,24 @@ public class DisponibilitaService {
         Long somma = mezziInPrenotazioneRepository.contaMezziImpegnati(negozio, tipo, inizio, fine, limiteScadenza);
         long impegnati = (somma == null) ? 0 : somma;   // SUM senza righe restituisce null
         return totali - impegnati;
+    }
+
+    // Per la ricerca sulla mappa: solo sì o no
+    public boolean disponibile(Negozio negozio, Map<TipoMezzo, Integer> richiesta, LocalDateTime inizio, LocalDateTime fine) {
+        for (Map.Entry<TipoMezzo, Integer> voce : richiesta.entrySet())
+            if (mezziLiberi(negozio, voce.getKey(), inizio, fine) < voce.getValue()) return false;
+        return true;
+    }
+
+    // Dagli id della richiesta ai tipi di mezzo
+    public Map<TipoMezzo, Integer> caricaTipi(Map<Long, Integer> richiesta) throws TipoMezzoNonTrovatoException {
+        Map<TipoMezzo, Integer> mezzi = new HashMap<>();
+        for (Map.Entry<Long, Integer> voce : richiesta.entrySet()) {
+            Optional<TipoMezzo> tipo = tipoMezzoRepository.findById(voce.getKey());
+            if (tipo.isEmpty()) throw new TipoMezzoNonTrovatoException(voce.getKey());
+            mezzi.put(tipo.get(), voce.getValue());
+        }
+        return mezzi;
     }
 
     // Verifica mezziLiberi per tutti i tipi di mezzi richiesti

@@ -8,7 +8,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
-import java.util.List;
 
 @Repository
 public interface NegozioRepository extends JpaRepository<Negozio, Long> {
@@ -17,8 +16,4 @@ public interface NegozioRepository extends JpaRepository<Negozio, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT n FROM Negozio n WHERE n.id = :id")
     Optional<Negozio> findByIdPerAggiornamento(@Param("id") Long id);
-
-    // Operazione di ricerca sulla mappa: restituisce la lista di negozi dentro un "quadrato" attorno alla posizione del cliente che cerca;
-    // il filtro preciso sul raggio e l'ordinamento per distanza si fanno nel service
-    List<Negozio> findByLatitudineBetweenAndLongitudineBetween(double latMin, double latMax, double lonMin, double lonMax);
 }

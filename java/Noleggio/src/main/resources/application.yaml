@@ -24,3 +24,4 @@ noleggio:
   anticipo-ritiro-minuti: 30
   max-prenotazioni-attive: 2
   max-mezzi-per-prenotazione: 10
+  anticipo-annullamento-ore: 3

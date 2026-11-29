@@ -29,10 +29,21 @@ public interface PrenotazioneRepository extends JpaRepository<Prenotazione, Long
 
     // Area del gestore del negozio: solo il suo negozio, paginato
     // Se un parametro è null viene ignorato il suo filtro
+    // Stato con la scadenza calcolata (§4.8), come in contaPrenotazioniAttive:
+    // - PRENOTATA: solo quelle non scadute (inizio >= limiteScadenza);
+    // - SCADUTA: quelle già scritte dal job + le PRENOTATA con inizio < limiteScadenza;
+    // - gli altri stati: confronto diretto
     @Query("""
         SELECT p FROM Prenotazione p
         WHERE p.negozio = :negozio
-          AND (:stato IS NULL OR p.stato = :stato)
+          AND (:stato IS NULL
+               OR (p.stato = :stato AND p.stato <> it.noleggio.entities.StatoPrenotazione.PRENOTATA)
+               OR (:stato = it.noleggio.entities.StatoPrenotazione.PRENOTATA
+                   AND p.stato = it.noleggio.entities.StatoPrenotazione.PRENOTATA
+                   AND p.inizio >= :limiteScadenza)
+               OR (:stato = it.noleggio.entities.StatoPrenotazione.SCADUTA
+                   AND p.stato = it.noleggio.entities.StatoPrenotazione.PRENOTATA
+                   AND p.inizio < :limiteScadenza))
           AND (:da IS NULL OR p.inizio >= :da)
           AND (:a  IS NULL OR p.inizio <  :a)
           AND (:testo IS NULL
@@ -45,5 +56,6 @@ public interface PrenotazioneRepository extends JpaRepository<Prenotazione, Long
                                        @Param("da") LocalDateTime da,
                                        @Param("a") LocalDateTime a,
                                        @Param("testo") String testo,
+                                       @Param("limiteScadenza") LocalDateTime limiteScadenza,
                                        Pageable pageable);
 }

@@ -31,7 +31,7 @@ public class AccountService {
     // rollbackFor = Exception.class: se si verifica un'eccezione, il DB viene ripristinato.
     @Transactional(rollbackFor = Exception.class)
     public Cliente registra(RichiestaRegistrazione richiesta, String emailToken) throws UtenteGiaRegistratoException{
-        String email = emailToken.trim().toLowerCase();
+        String email = normalizza(emailToken);
         // Controllo nel caso normale: se l'email esiste già, errore subito
         if (utenteRepository.existsByEmail(email)) throw new UtenteGiaRegistratoException(email);
 
@@ -54,7 +54,7 @@ public class AccountService {
     // Si chiama PRIMA di creaPrenotazione: lì il lock sul negozio deve essere la prima query.
     @Transactional(readOnly = true)
     public Cliente getCliente(String email) throws UtenteNonTrovatoException{
-        Optional<Cliente> risultato = clienteRepository.findByEmail(email);
+        Optional<Cliente> risultato = clienteRepository.findByEmail(normalizza(email));
         if (risultato.isEmpty())
             throw new UtenteNonTrovatoException(email);
         return risultato.get();
@@ -63,10 +63,14 @@ public class AccountService {
     // Gestore dal token, con il suo negozio
     @Transactional(readOnly = true)
     public Gestore getGestore(String email) throws UtenteNonTrovatoException{
-        Optional<Gestore> risultato = gestoreRepository.findByEmail(email);
+        Optional<Gestore> risultato = gestoreRepository.findByEmail(normalizza(email));
         if (risultato.isEmpty())
             throw new UtenteNonTrovatoException(email);
         return risultato.get();
     }
 
+    // Stessa forma dell'email in scrittura e in lettura: senza spazi e in minuscolo
+    private String normalizza(String email) {
+        return email.trim().toLowerCase();
+    }
 }
