@@ -11,6 +11,7 @@ import java.time.LocalTime;
 import java.util.Map;
 import java.util.Optional;
 
+// Service utile a verificare la disponibilità di un certo numero e tipo di mezzi in un determinato negozio (se aperto) nel periodo necessario
 @Service
 public class DisponibilitaService {
     // Non sono metodi transazionali:
@@ -27,7 +28,7 @@ public class DisponibilitaService {
     @Autowired
     private OrarioRepository orarioRepository;
 
-    // Avendo usato il tipo LocalDateTime usiamo i metodi della classe per effettuare controlli sulla validità dell'intervallo
+    // Avendo usato il tipo LocalDateTime usiamo i metodi della classe per effettuare controlli sulla validità dell'intervallo.
     // Intervallo non valido: ritiro dopo riconsegna, nel passato, non ogni 30 minuti
     public void controllaIntervallo(LocalDateTime inizio, LocalDateTime fine) throws IntervalloNonValidoException {
         if (!inizio.isBefore(fine))
@@ -54,6 +55,11 @@ public class DisponibilitaService {
         if (orario.isEmpty()) return false;   // nessuna riga per quel giorno = chiuso
         LocalTime ora = momento.toLocalTime();
         return !ora.isBefore(orario.get().getApertura()) && !ora.isAfter(orario.get().getChiusura());
+    }
+
+    // Metodo che serve nel servizio del negozio per permettere la ricerca tra i negozi disponibili rispetto all'orario selezionato nel menu
+    public boolean apertoPerIntervallo(Negozio negozio, LocalDateTime inizio, LocalDateTime fine) {
+        return aperto(negozio, inizio) && aperto(negozio, fine);
     }
 
     // Verifica se tipo mezzo è disponibile: mezzi in servizio - mezzi impegnati nell'intervallo

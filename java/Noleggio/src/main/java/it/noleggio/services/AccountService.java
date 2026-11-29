@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+// Service utile per la gestione degli account (creazione e getter)
 @Service
 public class AccountService {
     // Collegamento delle repository con Autowired

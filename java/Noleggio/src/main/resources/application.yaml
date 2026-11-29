@@ -21,5 +21,6 @@ spring:
 # variabili utili a tutto il sistema richiamabili tramite @Value
 noleggio:
   tolleranza-ritiro-minuti: 30
+  anticipo-ritiro-minuti: 30
   max-prenotazioni-attive: 2
   max-mezzi-per-prenotazione: 10

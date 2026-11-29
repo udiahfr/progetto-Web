@@ -1,6 +1,6 @@
 package it.noleggio.services;
 
-import it.noleggio.entities.TipoMezzo;
+import it.noleggio.entities.*;
 import it.noleggio.repositories.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.*;
 
+// Service utile a ricavare il prezzo unitario in base al tipo di mezzo e il periodo della prenotazione
 @Service
 public class PrezzoService {
     // Niente @Transactional: come DisponibilitaService, sono metodi di supporto utilizzati dentro la transazione di chi lo chiama
@@ -31,6 +32,14 @@ public class PrezzoService {
         BigDecimal giornataIntera = orario.multiply(BigDecimal.valueOf(24)).min(giornaliero);
         BigDecimal resto = orario.multiply(BigDecimal.valueOf(oreResto)).min(giornaliero);
         return giornataIntera.multiply(BigDecimal.valueOf(giorni)).add(resto);
+    }
+
+    // Totale del noleggio: somma di quantità × prezzo unitario salvato alla prenotazione
+    public BigDecimal totaleNoleggio(Prenotazione prenotazione) {
+        BigDecimal totale = BigDecimal.ZERO;
+        for (MezziInPrenotazione riga : prenotazione.getMezzi())
+            totale = totale.add(riga.getPrezzoUnitario().multiply(BigDecimal.valueOf(riga.getQuantita())));
+        return totale;
     }
 
     // Sabato, domenica o data nella tabella festivo
