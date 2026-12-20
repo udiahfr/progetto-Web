@@ -1,6 +1,22 @@
+# TODO sicurezza (da scommentare insieme a SecurityConfiguration):
+# client di Keycloak da cui JwtAuthenticationConverter legge i ruoli (resource_access.<client>.roles)
+#keycloak:
+#  resource: noleggio-app
+
 spring:
   application:
     name: Noleggio
+  # TODO sicurezza: indirizzo di Keycloak (porta 8081, realm noleggio). Il server scarica da jwk-set-uri le chiavi
+  # pubbliche per verificare la firma dei token e controlla che il token sia stato emesso da issuer-uri.
+  # Keycloak recente non ha più il prefisso /auth delle slide.
+  # Da fare anche: esportare il realm (client noleggio-app, ruoli cliente/gestore/admin, registrazione attiva,
+  # utenti di prova con email uguali a quelle di dati_iniziali.sql) in src/main/resources/other/keycloak/.
+  #security:
+  #  oauth2:
+  #    resourceserver:
+  #      jwt:
+  #        jwk-set-uri: ${KEYCLOAK_URL:http://localhost:8081}/realms/noleggio/protocol/openid-connect/certs
+  #        issuer-uri: ${KEYCLOAK_URL:http://localhost:8081}/realms/noleggio
   datasource:
     # le credenziali si passano come variabili d'ambiente, non si scrivono qui (il file va nella repo)
     username: ${DB_USERNAME:root}
