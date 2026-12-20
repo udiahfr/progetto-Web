@@ -1,0 +1,246 @@
+{
+  "realm": "noleggio",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": true,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "client": {
+      "noleggio-app": [
+        {
+          "name": "cliente",
+          "description": "Cliente del noleggio"
+        },
+        {
+          "name": "gestore",
+          "description": "Gestore di un negozio"
+        },
+        {
+          "name": "admin",
+          "description": "Amministratore della catena"
+        }
+      ]
+    },
+    "realm": [
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}"
+      },
+      {
+        "name": "default-roles-noleggio",
+        "description": "Ruoli di chi si registra dal sito: cliente",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization"
+          ],
+          "client": {
+            "noleggio-app": [
+              "cliente"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-noleggio",
+    "composite": true
+  },
+  "clients": [
+    {
+      "clientId": "noleggio-app",
+      "name": "Noleggio (frontend e Postman)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "rootUrl": "http://localhost:3000",
+      "baseUrl": "/",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      },
+      "fullScopeAllowed": true
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@noleggio.test",
+      "email": "admin@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Anna",
+      "lastName": "Amministratrice",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "offline_access"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "admin"
+        ]
+      }
+    },
+    {
+      "username": "gestore.centro@noleggio.test",
+      "email": "gestore.centro@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Giulia",
+      "lastName": "Rossi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "offline_access"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "gestore"
+        ]
+      }
+    },
+    {
+      "username": "gestore2.centro@noleggio.test",
+      "email": "gestore2.centro@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Marco",
+      "lastName": "Bianchi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "offline_access"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "gestore"
+        ]
+      }
+    },
+    {
+      "username": "gestore.politeama@noleggio.test",
+      "email": "gestore.politeama@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sara",
+      "lastName": "Verdi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "offline_access"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "gestore"
+        ]
+      }
+    },
+    {
+      "username": "gestore.mondello@noleggio.test",
+      "email": "gestore.mondello@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Luca",
+      "lastName": "Neri",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "offline_access"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "gestore"
+        ]
+      }
+    },
+    {
+      "username": "cliente@noleggio.test",
+      "email": "cliente@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mario",
+      "lastName": "Rossi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-noleggio"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "cliente"
+        ]
+      }
+    },
+    {
+      "username": "cliente2@noleggio.test",
+      "email": "cliente2@noleggio.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paola",
+      "lastName": "Russo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-noleggio"
+      ],
+      "clientRoles": {
+        "noleggio-app": [
+          "cliente"
+        ]
+      }
+    }
+  ]
+}

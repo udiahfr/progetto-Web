@@ -1,5 +1,6 @@
 package it.noleggio.configurations;
 
+import it.noleggio.support.authentication.ErroriSicurezza;
 import it.noleggio.support.authentication.JwtAuthenticationConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,9 @@ public class SecurityConfiguration {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // errori 401 e 403 personalizzati
+        ErroriSicurezza errori = new ErroriSicurezza();
+
         http
                 // CSRF disattivato: l'attacco CSRF sfrutta il cookie di sessione che il browser manda da solo;
                 // noi non abbiamo né sessione né cookie di autenticazione, il token lo allega il client a mano
@@ -48,8 +52,11 @@ public class SecurityConfiguration {
                         // tutto il resto richiede un token valido.
                         // Differenza dal FakeStore: lì /users/**, /products/**, /purchases/** sono permitAll, cioè tutto aperto
                         .anyRequest().authenticated())
-                // resource server: token JWT, convertiti con il nostro converter per leggere i ruoli del client
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
+                // resource server: token JWT, convertiti con il nostro converter per leggere i ruoli del client - richiama ErroriSicurezza
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                        .authenticationEntryPoint(errori)
+                        .accessDeniedHandler(errori));
         return http.build();
     }
 }

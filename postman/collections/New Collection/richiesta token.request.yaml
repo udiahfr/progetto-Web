@@ -1,0 +1,12 @@
+$kind: http-request
+description: ""
+url: http://localhost:8081/realms/noleggio/protocol/openid-connect/token
+method: POST
+body:
+  type: urlencoded
+  content:
+    grant_type: password
+    client_id: noleggio-app
+    username: gestore.centro@noleggio.test
+    password: password
+order: 1000

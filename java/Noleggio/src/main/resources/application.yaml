@@ -9,8 +9,6 @@ spring:
   # la firma dei token, e controlla che il token sia stato emesso da issuer-uri.
   # Keycloak recente non ha più il prefisso /auth delle slide.
   # Le chiavi si scaricano alla prima richiesta con token, non all'avvio: l'applicazione parte anche a Keycloak spento.
-  # TODO: esportare il realm (client noleggio-app, ruoli cliente/gestore/admin, registrazione attiva,
-  # utenti di prova con email uguali a quelle di dati_iniziali.sql) in src/main/resources/other/keycloak/.
   security:
     oauth2:
       resourceserver:
