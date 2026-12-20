@@ -14,6 +14,7 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.TransactionTimedOutException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,10 +23,10 @@ import java.util.List;
 
 // Area del cliente: prenotare, vedere le proprie prenotazioni, annullarle.
 // Il cliente si ricava sempre dall'email del token: nessun endpoint riceve l'id del cliente.
-// TODO sicurezza: aggiungere @PreAuthorize("hasAuthority('cliente')") sulla classe, come in GestoreController
-// (funziona solo dopo aver attivato @EnableMethodSecurity in SecurityConfiguration).
+// Solo il ruolo cliente: @PreAuthorize sulla classe vale per tutti i metodi (attivo grazie a @EnableMethodSecurity).
 @RestController
 @RequestMapping("/api/prenotazioni")
+@PreAuthorize("hasAuthority('cliente')")
 public class PrenotazioneController {
     @Autowired
     private PrenotazioneService prenotazioneService;

@@ -31,7 +31,7 @@ public class NoleggioService {
 
     // Registrazione del ritiro in negozio: documento, ora di ritiro, pagamento e stato IN_CORSO.
     // Niente pagamenti da zero (CHECK importo > 0 nel DB): se il totale è 0 il pagamento non si registra
-    // e il metodo restituisce un Optional vuoto (il controller risponde con la prenotazione)
+    // e il metodo restituisce un Optional vuoto (il controller risponde 204 No Content)
     // Niente lock pessimistico: i mezzi sono già riservati alla creazione della prenotazione
     // --> resta il @Version per due gestori che registrano lo stesso ritiro
     @Transactional(rollbackFor = Exception.class)

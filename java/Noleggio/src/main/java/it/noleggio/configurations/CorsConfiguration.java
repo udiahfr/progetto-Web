@@ -1,22 +1,36 @@
 package it.noleggio.configurations;
 
-// CORS (Esercitazioni.md, CORS): il browser blocca le risposte di un'origine diversa da quella della pagina,
-// a meno che il server non le permetta con gli header Access-Control-*. Serve solo quando ci sarà un frontend
-// su un'altra porta/dominio; Postman non controlla il CORS.
-//
-// ⚠ Inattiva finché @Configuration e @Bean restano commentate (vedi SecurityConfiguration).
-//
-// TODO (da scrivere):
-// - @Configuration, bean CorsConfigurationSource corsConfigurationSource() (non CorsFilter come nel FakeStore:
-//   con Spring Security il CORS va dato alla catena di sicurezza con .cors(), altrimenti 401/403 senza header CORS);
-// - setAllowCredentials(true) + origine PRECISA con addAllowedOriginPattern (es. http://localhost:3000):
-//   il FakeStore usa "*" insieme alle credenziali, combinazione che Spring rifiuta;
-// - metodi: OPTIONS (preflight), GET, POST, PUT, PATCH, DELETE; header: "*";
-// - registerCorsConfiguration("/**", configuration).
-// - Il nome della classe coincide con org.springframework.web.cors.CorsConfiguration: dentro va usato il nome
-//   completo, oppure rinominare questa classe (es. CorsConfig).
-// - Origine del frontend: da decidere quando si sceglie il frontend.
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
+// CORS (Esercitazioni.md, CORS): il browser blocca le risposte che arrivano da un'origine (schema + host + porta)
+// diversa da quella della pagina, a meno che il server non le permetta con gli header Access-Control-*.
+// Serve solo quando ci sarà un frontend su un'altra porta o dominio: Postman non controlla il CORS.
+@Configuration
 public class CorsConfiguration {
 
-    // TODO @Bean corsConfigurationSource()
+    // origine del frontend, da application.yaml (noleggio.frontend-url). Il frontend non è ancora deciso:
+    // il default è quello di un server di sviluppo sulla porta 3000
+    @Value("${noleggio.frontend-url}")
+    private String frontendUrl;
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+        configuration.setAllowedOrigins(List.of(frontendUrl));
+        configuration.setAllowCredentials(true);
+        // OPTIONS è il preflight: il browser lo manda prima delle richieste "non semplici" (JSON, header Authorization)
+        configuration.setAllowedMethods(List.of("OPTIONS", "GET", "POST", "PUT", "PATCH", "DELETE"));
+        // Authorization porta il token JWT, Content-Type il JSON del body
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
 }
