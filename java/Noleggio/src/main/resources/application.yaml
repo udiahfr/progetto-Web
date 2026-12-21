@@ -41,3 +41,7 @@ noleggio:
   anticipo-annullamento-ore: 3
   # origine del frontend ammessa dal CORS (CorsConfiguration). Frontend non ancora deciso: porta 3000 di default
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
+
+server:
+  error:
+    include-message: always

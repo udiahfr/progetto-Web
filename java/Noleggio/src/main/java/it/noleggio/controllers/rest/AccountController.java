@@ -2,6 +2,9 @@ package it.noleggio.controllers.rest;
 
 import it.noleggio.entities.Cliente;
 import it.noleggio.services.AccountService;
+import it.noleggio.support.authentication.Utils;
+import it.noleggio.support.exceptions.UtenteGiaRegistratoException;
+import it.noleggio.support.exceptions.UtenteNonTrovatoException;
 import it.noleggio.support.richieste.RichiestaRegistrazione;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,19 +24,25 @@ public class AccountController {
     private AccountService accountService;
 
     // POST /api/clienti — body: RichiestaRegistrazione
-    // Postman: Authorization Bearer <token del cliente>, body { "nome": "Mario", "cognome": "Rossi", "telefono": "+393331234567" }
-    // TODO:
-    // - Cliente cliente = accountService.registra(richiesta, Utils.getEmail());
-    // - 201 CREATED con il cliente creato (la POST restituisce l'oggetto inserito, commento del prof nel FakeStore);
-    // - UtenteGiaRegistratoException → 409 CONFLICT;
-    // - DataIntegrityViolationException (UNIQUE sull'email: due registrazioni contemporanee) → 409, ultima rete del DB;
-    // - body non valido → 400 lo dà già @Valid.
     @PreAuthorize("hasAuthority('cliente')")
     @PostMapping
     public ResponseEntity<Cliente> registra(@RequestBody @Valid RichiestaRegistrazione richiesta) {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "TODO: AccountController.registra");
+        try {
+            Cliente cliente = accountService.registra(richiesta, Utils.getEmail());
+            return new ResponseEntity<>(cliente, HttpStatus.CREATED);   // la POST restituisce l'oggetto inserito
+        } catch (UtenteGiaRegistratoException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
     }
 
-    // TODO facoltativo: GET /api/clienti/me → accountService.getCliente(Utils.getEmail()), 404 se non registrato.
     // Serve al frontend per capire se dopo il login deve mostrare il form di registrazione.
+    @PreAuthorize("hasAuthority('cliente')")
+    @GetMapping("/me")
+    public ResponseEntity<Cliente> me() {
+        try {
+            return ResponseEntity.ok(accountService.getCliente(Utils.getEmail()));
+        } catch (UtenteNonTrovatoException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage(), e);
+        }
+    }
 }
