@@ -43,5 +43,6 @@ noleggio:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
 
 server:
-  error:
-    include-message: always
+  ssl:
+    key-store: ${SSL_KEYSTORE}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD}
