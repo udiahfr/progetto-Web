@@ -58,12 +58,9 @@ JOIN tipo_mezzo t ON t.nome = q.tipo;
 
 -- Utenti: un admin e un gestore per negozio (due per Centro, per provare
 -- due gestori dello stesso negozio). Le email devono essere le stesse degli
--- utenti creati in Keycloak. In produzione i clienti si registrano da soli;
--- qui ce ne sono due già pronti per provare le prenotazioni.
+-- utenti creati in Keycloak. I clienti si registrano da soli.
 INSERT INTO utente (ruolo, nome, cognome, email, telefono, negozio_id) VALUES
-    ('ADMIN',   'Anna',  'Amministratrice', 'admin@noleggio.test',    '3330000000', NULL),
-    ('CLIENTE', 'Mario', 'Rossi',           'cliente@noleggio.test',  '3330000005', NULL),
-    ('CLIENTE', 'Paola', 'Russo',           'cliente2@noleggio.test', '3330000006', NULL);
+    ('ADMIN', 'Anna', 'Amministratrice', 'admin@noleggio.test', '3330000000', NULL);
 
 INSERT INTO utente (ruolo, nome, cognome, email, telefono, negozio_id)
 SELECT 'GESTORE', g.nome, g.cognome, g.email, g.telefono, n.id
